@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  logto-db:
+    image: postgres:14
+    restart: always
+    environment:
+      - POSTGRES_DB=logto
+      - POSTGRES_USER=logto
+      - POSTGRES_PASSWORD=${LOGTO_DB_PASSWORD:?set-a-db-password}
+    volumes:
+      - logto-db-data:/var/lib/postgresql/data
+
+  logto:
+    image: ghcr.io/logto-io/logto:latest
+    # Or: svhd/logto:latest
+    restart: always
+    depends_on:
+      - logto-db
+    environment:
+      # Postgres DSN for Logto
+      - DB_URL=postgres://logto:${LOGTO_DB_PASSWORD}@logto-db:5432/logto
+      # Public URLs for your instance
+      - ENDPOINT=${LOGTO_ENDPOINT:?https://auth.your-domain.com}
+      - ADMIN_ENDPOINT=${LOGTO_ADMIN_ENDPOINT:?https://logto-admin.your-domain.com}
+      # Coolify sits in front as HTTPS reverse proxy
+      - TRUST_PROXY_HEADER=1
+      # Defaults are 3001 & 3002, but we set explicitly for clarity
+      - PORT=3001
+      - ADMIN_PORT=3002
+    # No "ports:" here – Coolify will proxy traffic via Domains
+
+volumes:
+  logto-db-data:
